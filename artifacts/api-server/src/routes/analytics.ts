@@ -79,17 +79,17 @@ router.get("/analytics/chart", requireAuth, async (req, res): Promise<void> => {
 
   const rows = await db
     .select({
-      label: sql<string>`TO_CHAR(DATE_TRUNC(${dateTrunc}, ${transactionsTable.transactionDate}::date), ${labelFormat})`,
+      label: sql<string>`TO_CHAR(DATE_TRUNC(${sql.raw(`'${dateTrunc}'`)}, ${transactionsTable.transactionDate}::date), ${sql.raw(`'${labelFormat}'`)})`,
       type: transactionsTable.type,
       total: sql<number>`COALESCE(SUM(${transactionsTable.amount}::numeric), 0)`,
     })
     .from(transactionsTable)
     .where(and(...conditions))
     .groupBy(
-      sql`DATE_TRUNC(${dateTrunc}, ${transactionsTable.transactionDate}::date)`,
+      sql`DATE_TRUNC(${sql.raw(`'${dateTrunc}'`)}, ${transactionsTable.transactionDate}::date)`,
       transactionsTable.type
     )
-    .orderBy(sql`DATE_TRUNC(${dateTrunc}, ${transactionsTable.transactionDate}::date)`);
+    .orderBy(sql`DATE_TRUNC(${sql.raw(`'${dateTrunc}'`)}, ${transactionsTable.transactionDate}::date)`);
 
   const buckets = new Map<string, { profit: number; loss: number; added: number; withdrawal: number }>();
   for (const row of rows) {

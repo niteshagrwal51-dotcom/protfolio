@@ -125,17 +125,25 @@ router.post("/auth/verify-otp", async (req, res): Promise<void> => {
 
   req.session.userId = user.id;
 
-  req.log.info({ userId: user.id }, "User authenticated");
+  req.session.save((err) => {
+    if (err) {
+      req.log.error({ err }, "Failed to save session");
+      res.status(500).json({ error: "Authentication failed — session could not be saved" });
+      return;
+    }
 
-  res.json({
-    user: {
-      id: user.id,
-      firstName: user.firstName,
-      age: user.age,
-      mobile: user.mobile,
-      createdAt: user.createdAt.toISOString(),
-    },
-    message: "Authenticated successfully",
+    req.log.info({ userId: user.id }, "User authenticated");
+
+    res.json({
+      user: {
+        id: user.id,
+        firstName: user.firstName,
+        age: user.age,
+        mobile: user.mobile,
+        createdAt: user.createdAt.toISOString(),
+      },
+      message: "Authenticated successfully",
+    });
   });
 });
 

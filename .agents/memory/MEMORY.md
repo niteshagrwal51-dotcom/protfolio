@@ -1,0 +1,2 @@
+- [Session save timing](session-save-timing.md) — express-session + connect-pg-simple requires explicit req.session.save() before res.json(), or the session is not flushed to PostgreSQL before the response goes out.
+- [Session table](session-save-timing.md) — connect-pg-simple createTableIfMissing sometimes silently fails; create the session table manually with the canonical DDL if auth breaks.

@@ -3,20 +3,28 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Portfolio Tracker Pro API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication operations
+  - name: users
+    description: User profile operations
+  - name: transactions
+    description: Transaction management
+  - name: analytics
+    description: Analytics and reports
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +32,319 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /auth/send-otp:
+    post:
+      operationId: sendOtp
+      tags: [auth]
+      summary: Send OTP to mobile number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SendOtpInput"
+      responses:
+        "200":
+          description: OTP sent successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OtpSendResult"
+        "400":
+          description: Bad request
+
+  /auth/verify-otp:
+    post:
+      operationId: verifyOtp
+      tags: [auth]
+      summary: Verify OTP and login/register
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VerifyOtpInput"
+      responses:
+        "200":
+          description: Verified successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          description: Invalid OTP
+
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Logout current user
+      responses:
+        "200":
+          description: Logged out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current authenticated user
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Not authenticated
+
+  /users/profile:
+    patch:
+      operationId: updateProfile
+      tags: [users]
+      summary: Update user profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProfileUpdate"
+      responses:
+        "200":
+          description: Profile updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Not authenticated
+
+  /transactions:
+    get:
+      operationId: listTransactions
+      tags: [transactions]
+      summary: List transactions with optional filters
+      parameters:
+        - name: type
+          in: query
+          schema:
+            type: string
+            enum: [add_money, profit, loss, withdrawal]
+        - name: startDate
+          in: query
+          schema:
+            type: string
+        - name: endDate
+          in: query
+          schema:
+            type: string
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [newest, oldest]
+        - name: limit
+          in: query
+          schema:
+            type: integer
+        - name: offset
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of transactions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TransactionListResponse"
+        "401":
+          description: Not authenticated
+
+    post:
+      operationId: createTransaction
+      tags: [transactions]
+      summary: Create a new transaction
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TransactionInput"
+      responses:
+        "201":
+          description: Transaction created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transaction"
+        "400":
+          description: Bad request
+        "401":
+          description: Not authenticated
+
+  /transactions/{id}:
+    get:
+      operationId: getTransaction
+      tags: [transactions]
+      summary: Get a specific transaction
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Transaction
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transaction"
+        "404":
+          description: Not found
+
+    patch:
+      operationId: updateTransaction
+      tags: [transactions]
+      summary: Update a transaction
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TransactionUpdate"
+      responses:
+        "200":
+          description: Updated transaction
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transaction"
+        "404":
+          description: Not found
+
+    delete:
+      operationId: deleteTransaction
+      tags: [transactions]
+      summary: Delete a transaction
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+
+  /analytics/summary:
+    get:
+      operationId: getSummary
+      tags: [analytics]
+      summary: Get portfolio summary totals
+      responses:
+        "200":
+          description: Portfolio summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PortfolioSummary"
+        "401":
+          description: Not authenticated
+
+  /analytics/chart:
+    get:
+      operationId: getChartData
+      tags: [analytics]
+      summary: Get chart data for profit/loss and capital growth
+      parameters:
+        - name: period
+          in: query
+          schema:
+            type: string
+            enum: [daily, weekly, monthly, yearly]
+            default: monthly
+        - name: startDate
+          in: query
+          schema:
+            type: string
+        - name: endDate
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Chart data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChartDataResponse"
+        "401":
+          description: Not authenticated
+
+  /analytics/monthly-performance:
+    get:
+      operationId: getMonthlyPerformance
+      tags: [analytics]
+      summary: Get monthly performance breakdown
+      parameters:
+        - name: year
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Monthly performance data
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MonthlyPerformance"
+        "401":
+          description: Not authenticated
+
+  /analytics/recent-activity:
+    get:
+      operationId: getRecentActivity
+      tags: [analytics]
+      summary: Get recent transactions for activity feed
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 10
+      responses:
+        "200":
+          description: Recent activity
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Transaction"
+        "401":
+          description: Not authenticated
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +355,199 @@ components:
       required:
         - status
 
+    MessageResponse:
+      type: object
+      properties:
+        message:
+          type: string
+      required:
+        - message
+
+    SendOtpInput:
+      type: object
+      required: [mobile]
+      properties:
+        mobile:
+          type: string
+        firstName:
+          type: ["string", "null"]
+        age:
+          type: ["integer", "null"]
+        isSignup:
+          type: boolean
+
+    OtpSendResult:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+        otp:
+          type: ["string", "null"]
+
+    VerifyOtpInput:
+      type: object
+      required: [mobile, otp]
+      properties:
+        mobile:
+          type: string
+        otp:
+          type: string
+        firstName:
+          type: ["string", "null"]
+        age:
+          type: ["integer", "null"]
+
+    AuthResponse:
+      type: object
+      required: [user, message]
+      properties:
+        user:
+          $ref: "#/components/schemas/User"
+        message:
+          type: string
+
+    User:
+      type: object
+      required: [id, mobile, createdAt]
+      properties:
+        id:
+          type: integer
+        firstName:
+          type: ["string", "null"]
+        age:
+          type: ["integer", "null"]
+        mobile:
+          type: string
+        createdAt:
+          type: string
+
+    ProfileUpdate:
+      type: object
+      properties:
+        firstName:
+          type: string
+        age:
+          type: integer
+
+    Transaction:
+      type: object
+      required: [id, userId, type, amount, transactionDate, createdAt]
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        type:
+          type: string
+          enum: [add_money, profit, loss, withdrawal]
+        amount:
+          type: number
+        note:
+          type: ["string", "null"]
+        transactionDate:
+          type: string
+        createdAt:
+          type: string
+
+    TransactionInput:
+      type: object
+      required: [type, amount]
+      properties:
+        type:
+          type: string
+          enum: [add_money, profit, loss, withdrawal]
+        amount:
+          type: number
+        note:
+          type: ["string", "null"]
+        transactionDate:
+          type: ["string", "null"]
+
+    TransactionUpdate:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [add_money, profit, loss, withdrawal]
+        amount:
+          type: number
+        note:
+          type: ["string", "null"]
+        transactionDate:
+          type: ["string", "null"]
+
+    TransactionListResponse:
+      type: object
+      required: [transactions, total]
+      properties:
+        transactions:
+          type: array
+          items:
+            $ref: "#/components/schemas/Transaction"
+        total:
+          type: integer
+
+    PortfolioSummary:
+      type: object
+      required: [totalAdded, totalProfit, totalLoss, totalWithdrawal, currentBalance, growthPercent]
+      properties:
+        totalAdded:
+          type: number
+        totalProfit:
+          type: number
+        totalLoss:
+          type: number
+        totalWithdrawal:
+          type: number
+        currentBalance:
+          type: number
+        growthPercent:
+          type: number
+
+    ChartDataPoint:
+      type: object
+      required: [label, profit, loss, balance]
+      properties:
+        label:
+          type: string
+        profit:
+          type: number
+        loss:
+          type: number
+        balance:
+          type: number
+        added:
+          type: number
+
+    ChartDataResponse:
+      type: object
+      required: [data, period]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChartDataPoint"
+        period:
+          type: string
+
+    MonthlyPerformance:
+      type: object
+      required: [month, year, profit, loss, added, withdrawal, netPL]
+      properties:
+        month:
+          type: integer
+        year:
+          type: integer
+        monthName:
+          type: string
+        profit:
+          type: number
+        loss:
+          type: number
+        added:
+          type: number
+        withdrawal:
+          type: number
+        netPL:
+          type: number
